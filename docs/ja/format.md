@@ -103,6 +103,27 @@ writer は最低限以下を codebook に出力すること (追加は許容):
 `-` になる。reader は列の並びをファイル自身の codebook から取るので、ヘッダの
 `response` に `device_time` が無いログもそのまま読め、`device_time` は欠損になる。
 
+### 拡張: `apparatus_disconnected`
+
+ポートにつないだ機器から書くログは、次の拡張の種類も宣言してよい
+(canonical ではない)。この行は、セッションの途中でポートが失敗したことを
+表す。ログはその行までそろっており、セッションは終わっていない。
+
+```
+#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str
+```
+
+| フィールド | 意味 |
+|---|---|
+| `operation` | 失敗した操作。`read` か `write`。`write` のときは、最後の命令 (たとえば `reinforcer_start` に続く命令) が機器に届いていない可能性がある |
+| `host_time` | 失敗が分かった時点のホストの時計 (秒) |
+| `device_time` | ホストに届いた、機器が付けた最後の時刻 (無ければ `-`) |
+| `cause` | ポートが出したエラー |
+
+行の `timestamp` は、ほかの行と同じくログ自身の時計の時刻である。機器の時計の
+ログ (`clock_type = "device"`) では、届いた最後の時刻になる。失敗の後、ホストは
+機器の時計を読めないためである。
+
 ## Body
 
 Body は純 TSV。JSON もクオートも、TSV の流儀以外のエスケープも入らない。

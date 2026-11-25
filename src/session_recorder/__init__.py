@@ -34,7 +34,9 @@ from .events import (
     StateChangeEvent,
 )
 from .format import (
+    APPARATUS_CODEBOOK,
     CANONICAL_CODEBOOK,
+    EVENT_TYPE_APPARATUS_DISCONNECTED,
     EVENT_TYPE_COMPONENT_CHANGE,
     EVENT_TYPE_PHASE_ENTER,
     EVENT_TYPE_PHASE_EXIT,
@@ -51,6 +53,7 @@ from .format import (
     Field,
     ParsedHeader,
     ParsedRecord,
+    encode_apparatus_disconnected,
     encode_event,
     encode_phase_enter,
     encode_phase_exit,
@@ -76,6 +79,7 @@ try:
 except ImportError:
     __version__ = "0.0.0+unknown"
 __all__ = [
+    "APPARATUS_CODEBOOK",
     "CANONICAL_CODEBOOK",
     "ComponentChangeEvent",
     "EventSink",
@@ -85,6 +89,7 @@ __all__ = [
     "SessionEvent",
     "SessionState",
     "StateChangeEvent",
+    "EVENT_TYPE_APPARATUS_DISCONNECTED",
     "EVENT_TYPE_COMPONENT_CHANGE",
     "EVENT_TYPE_PHASE_ENTER",
     "EVENT_TYPE_PHASE_EXIT",
@@ -107,6 +112,7 @@ __all__ = [
     "SessionLog",
     "SessionMeta",
     "__version__",
+    "encode_apparatus_disconnected",
     "encode_event",
     "encode_phase_enter",
     "encode_phase_exit",

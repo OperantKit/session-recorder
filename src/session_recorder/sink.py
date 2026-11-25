@@ -21,6 +21,11 @@ from typing import Any
 
 from .events import SessionEvent, SessionMeta
 from .format import (
+    APPARATUS_CODEBOOK,
+    CANONICAL_CODEBOOK,
+    EVENT_TYPE_APPARATUS_DISCONNECTED,
+    Field,
+    encode_apparatus_disconnected,
     encode_event,
     encode_phase_enter,
     encode_phase_exit,
@@ -51,6 +56,7 @@ class OklSink:
             parent.mkdir(parents=True, exist_ok=True)
         self._lines: list[str] = []
         self._header_written = False
+        self._codebook: dict[str, tuple[Field, ...]] = {}
 
     @property
     def lines(self) -> list[str]:
@@ -72,6 +78,7 @@ class OklSink:
         wall_clock_start: datetime | None = None,
         notes: list[str] | None = None,
         metadata: dict[str, Any] | None = None,
+        codebook: dict[str, tuple[Field, ...]] | None = None,
     ) -> None:
         """Write the OKL v1 magic + header + codebook + terminator.
 
@@ -81,6 +88,11 @@ class OklSink:
         per the OKL v1 spec). The keyword-only fields mirror
         :class:`session_recorder.SessionMeta`; see also
         :meth:`write_header_from_meta` for a one-shot variant.
+
+        ``codebook`` replaces :data:`CANONICAL_CODEBOOK` in the header;
+        it must contain the canonical types. Pass
+        :data:`APPARATUS_CODEBOOK` for a log that
+        :meth:`write_apparatus_disconnected` may end.
         """
         if self._header_written:
             raise RuntimeError("OKL v1 header already written")
@@ -104,6 +116,7 @@ class OklSink:
                 wall_clock_start=wall_clock_start,
                 notes=notes,
                 metadata=metadata,
+                codebook=codebook,
             )
         after = self._byte_offset()
         # Mirror only the bytes we just produced, decoded once.
@@ -111,6 +124,7 @@ class OklSink:
             f.seek(before)
             new_bytes = f.read(after - before)
         self._lines.extend(new_bytes.decode("utf-8").splitlines())
+        self._codebook = dict(codebook or CANONICAL_CODEBOOK)
         self._header_written = True
 
     def write_header_from_meta(self, meta: SessionMeta) -> None:
@@ -165,10 +179,49 @@ class OklSink:
         self._require_header()
         self._append(encode_stimulus_off(timestamp=timestamp, stimulus=stimulus))
 
+    def write_apparatus_disconnected(
+        self,
+        *,
+        timestamp: float,
+        operation: str,
+        host_time: float,
+        cause: str,
+        device_time: float | None = None,
+    ) -> None:
+        """Append an ``apparatus_disconnected`` body line: the port to the
+        apparatus failed, so the log ends here without the session having
+        finished.
+
+        ``timestamp`` is on the log's own clock. ``operation`` is what
+        failed (``"read"`` or ``"write"``); after a failed write the last
+        command may not have reached the apparatus. ``host_time`` is the
+        host clock when the failure was seen, and ``device_time`` the last
+        time stamped by the apparatus that reached the host.
+
+        Raises :class:`ValueError` unless the header was written with
+        :data:`APPARATUS_CODEBOOK`'s declaration of the type.
+        """
+        self._require_header()
+        kind = EVENT_TYPE_APPARATUS_DISCONNECTED
+        if self._codebook.get(kind) != APPARATUS_CODEBOOK[kind]:
+            raise ValueError(
+                f"the header does not declare {kind!r}; "
+                "pass codebook=APPARATUS_CODEBOOK to write_header"
+            )
+        self._append(
+            encode_apparatus_disconnected(
+                timestamp=timestamp,
+                operation=operation,
+                host_time=host_time,
+                device_time=device_time,
+                cause=cause,
+            )
+        )
+
     def _require_header(self) -> None:
         if not self._header_written:
             raise RuntimeError(
-                "OklSink: write_header(...) must be called before emit()/write_phase_*()/write_stimulus_*()"
+                "OklSink: write_header(...) must be called before emit() or any other write_*()"
             )
 
     def _append(self, line: str) -> None:

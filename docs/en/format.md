@@ -113,6 +113,29 @@ the apparatus stamped on the response with its own clock, kept as a record
 the file's own codebook, so a log whose header declares `response` without
 `device_time` still reads, with `device_time` absent.
 
+### Extension: `apparatus_disconnected`
+
+A log written from an apparatus on a port may also declare the extension
+type below, which is not canonical. Its line means that the port failed
+during the session: the log is complete up to that line, and the session
+did not finish.
+
+```
+#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str
+```
+
+| Field | Meaning |
+|---|---|
+| `operation` | What failed: `read`, or `write`, in which case the last command (for example the one that follows a `reinforcer_start`) may not have reached the apparatus |
+| `host_time` | The host clock when the failure was seen, in seconds |
+| `device_time` | The last time stamped by the apparatus that reached the host (`-` when there was none) |
+| `cause` | The error the port raised |
+
+The line's `timestamp` is on the log's own clock, like every other line. In
+a log whose clock is the apparatus's (`clock_type = "device"`) it is the last
+time that reached the host, because the host cannot read that clock after
+the failure.
+
 ## Body
 
 Body lines are pure TSV — no JSON, no quoting, no escaping beyond TSV
