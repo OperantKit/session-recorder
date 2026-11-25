@@ -177,6 +177,29 @@ def test_invalid_on_unknown_value_raises() -> None:
 
 
 @pytest.mark.unit
+def test_missing_path_raises_file_not_found(tmp_path: Path) -> None:
+    """A path that does not exist is an error, not an empty log."""
+    missing = tmp_path / "no-such-log.txt"
+    with pytest.raises(FileNotFoundError):
+        read_log(missing)
+    with pytest.raises(FileNotFoundError):
+        list(iter_records(missing))
+
+
+@pytest.mark.unit
+def test_empty_file_reads_as_empty_log(tmp_log: Path) -> None:
+    """An existing zero-byte or whitespace-only file is a log with no events."""
+    for content in ("", " \n\t\n"):
+        tmp_log.write_text(content, encoding="utf-8")
+        log = read_log(tmp_log)
+        assert log.meta == SessionMeta(timestamp=0.0, clock_type="", session_name="")
+        assert log.events == []
+        assert log.raw_records == []
+        assert log.phase_markers == []
+        assert list(iter_records(tmp_log)) == []
+
+
+@pytest.mark.unit
 def test_read_log_keeps_declared_extension_types_out_of_events(tmp_log: Path) -> None:
     """A type declared in the codebook but outside the canonical set is
     kept in ``raw_records`` and does not break ``read_log``."""

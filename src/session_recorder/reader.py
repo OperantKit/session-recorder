@@ -115,6 +115,10 @@ def iter_records(
       skip the record.
     - ``"skip"``: silently skip.
     - ``"error"``: raise :class:`KeyError`.
+
+    A path that does not exist raises :class:`FileNotFoundError` when the
+    first record is requested. A zero-byte or whitespace-only file yields
+    no records.
     """
     if on_unknown not in ("warn", "skip", "error"):
         raise ValueError(f"on_unknown must be 'warn'|'skip'|'error', got {on_unknown!r}")
@@ -156,7 +160,11 @@ def read_log(
     *,
     on_unknown: OnUnknown = "warn",
 ) -> SessionLog:
-    """Read an entire OKL v1 session log into a :class:`SessionLog`."""
+    """Read an entire OKL v1 session log into a :class:`SessionLog`.
+
+    A path that does not exist raises :class:`FileNotFoundError`. A
+    zero-byte or whitespace-only file reads as a log with no events.
+    """
     if on_unknown not in ("warn", "skip", "error"):
         raise ValueError(f"on_unknown must be 'warn'|'skip'|'error', got {on_unknown!r}")
 
@@ -269,15 +277,14 @@ def _iter_lines(f: Any) -> Iterator[str]:
 
 
 def _is_empty_file(p: Path) -> bool:
-    """Return True if ``p`` does not exist, is zero-byte, or contains
-    only whitespace.
+    """Return True if ``p`` is zero-byte or contains only whitespace.
+
+    Raises :class:`FileNotFoundError` if ``p`` does not exist.
 
     OKL v1 readers treat such files as logs with no header and no
     events (a defensible relaxation for CLIs that may pre-create
     output files before the producer starts writing).
     """
-    if not p.exists():
-        return True
     if p.stat().st_size == 0:
         return True
     return p.read_text(encoding="utf-8").strip() == ""
