@@ -13,11 +13,10 @@ session-recorder は、オペラント実験のセッションで起きた出来
 ## インストール
 
 
-Python 3.11 以上が必要です。session-recorder はまだ PyPI に登録されていません。GitHub から入れます。OperantKit のパッケージにも、それ以外のパッケージにも依存しません。
+Python 3.11 以上が必要です。PyPI から入れます。配布名は `operantkit-session-recorder`、import 名は `session_recorder` です。OperantKit のパッケージにも、それ以外のパッケージにも依存しません。
 
 ```bash
-# PyPI に公開されるまでは GitHub から入れる。
-pip install git+https://github.com/OperantKit/session-recorder
+pip install operantkit-session-recorder
 ```
 
 ログを書く・読むだけなら、セッションを動かすエンジンは付いてきません。記録の型と `EventSink` プロトコルはこのパッケージが定め、[experiment-core](https://github.com/OperantKit/experiment-core) が同じ名前で出し直します。

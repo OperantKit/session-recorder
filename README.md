@@ -13,11 +13,10 @@ The log format is called OKL (OperantKitLog). Its specification is in the [Opera
 ## Installation
 
 
-Python 3.11 or newer. session-recorder is not on PyPI yet. Install it from GitHub. It has no dependencies, OperantKit or third-party:
+Python 3.11 or newer. Install from PyPI. The distribution is named `operantkit-session-recorder`; the import name is `session_recorder`. It has no dependencies, OperantKit or third-party:
 
 ```bash
-# Until the PyPI release, install from GitHub.
-pip install git+https://github.com/OperantKit/session-recorder
+pip install operantkit-session-recorder
 ```
 
 Writing or reading a log does not pull in a session engine: the record types and the `EventSink` protocol are defined here, and [experiment-core](https://github.com/OperantKit/experiment-core) re-exports them under the same names.

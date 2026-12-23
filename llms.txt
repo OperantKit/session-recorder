@@ -7,8 +7,8 @@ session-recorder is part of OperantKit, a set of Python/Rust packages for design
 ## Install
 
 ```bash
-# Until the PyPI release, install from GitHub. No dependencies.
-pip install git+https://github.com/OperantKit/session-recorder
+# No dependencies.
+pip install operantkit-session-recorder
 ```
 
 ## Minimal example
