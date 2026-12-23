@@ -102,7 +102,7 @@ are permitted):
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 ```
@@ -112,6 +112,13 @@ the apparatus stamped on the response with its own clock, kept as a record
 (`-` when the source has no clock of its own). Readers take the columns from
 the file's own codebook, so a log whose header declares `response` without
 `device_time` still reads, with `device_time` absent.
+
+`phase_exit.ended_by` is what ended the phase: `experimenter` (an operation
+by the person running the session), `time`, `responses` or `reinforcers` (a
+duration or count set in advance was reached), or another word for a reason
+outside these. It is `-` when the producer does not record it. A log whose
+header declares `phase_exit` without `ended_by` still reads, with `ended_by`
+absent.
 
 ### Extension: the port to the apparatus
 
@@ -245,7 +252,7 @@ smuggle non-canonical encodings.
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 # ---
@@ -291,8 +298,10 @@ declares a higher major than they understand.
 
 ### Adding a column to an existing type
 
-This is also breaking — old readers will compute the wrong column
-count. Either bump the magic or introduce a new event type.
+Adding an optional column (`?`) at the end is not breaking: readers take
+the columns from the file's own codebook, so older readers count them
+correctly and older files read with the column absent. Adding a required
+column, or changing the order of the columns, is breaking.
 
 ## Conformance
 

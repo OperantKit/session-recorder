@@ -126,6 +126,7 @@ CANONICAL_CODEBOOK: Final[dict[str, tuple[Field, ...]]] = {
     ),
     EVENT_TYPE_PHASE_EXIT: (
         Field("label", "str", False),
+        Field("ended_by", "str", True),
     ),
     EVENT_TYPE_STIMULUS_ON: (
         Field("stimulus", "str", False),
@@ -690,8 +691,16 @@ def encode_phase_enter(
     )
 
 
-def encode_phase_exit(*, timestamp: float, label: str) -> str:
-    return _encode_line(timestamp, EVENT_TYPE_PHASE_EXIT, {"label": label})
+def encode_phase_exit(*, timestamp: float, label: str, ended_by: str | None = None) -> str:
+    """Encode the end of a phase (``phase_exit``).
+
+    ``ended_by`` is what ended it: ``"experimenter"``, ``"time"``,
+    ``"responses"``, ``"reinforcers"``, or another word for a reason
+    outside these. ``None`` leaves the column absent.
+    """
+    return _encode_line(
+        timestamp, EVENT_TYPE_PHASE_EXIT, {"label": label, "ended_by": ended_by}
+    )
 
 
 def encode_stimulus_on(*, timestamp: float, stimulus: str) -> str:

@@ -93,7 +93,7 @@ writer は最低限以下を codebook に出力すること (追加は許容):
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 ```
@@ -102,6 +102,12 @@ writer は最低限以下を codebook に出力すること (追加は許容):
 自分の時計で反応に付けた時刻を記録として残す列で、自前の時計を持たない入力では
 `-` になる。reader は列の並びをファイル自身の codebook から取るので、ヘッダの
 `response` に `device_time` が無いログもそのまま読め、`device_time` は欠損になる。
+
+`phase_exit.ended_by` はフェイズが何で終わったかを表す。値は `experimenter`
+(実験者の操作)、`time`・`responses`・`reinforcers` (前もって決めた時間・反応数・
+強化子数に達した) で、これ以外の理由には別の語を書いてよい。書き手が記録しない
+ときは `-` になる。ヘッダの `phase_exit` に `ended_by` が無いログもそのまま読め、
+`ended_by` は欠損になる。
 
 ### 拡張: 機器とのポート
 
@@ -227,7 +233,7 @@ escape を追加しても古い reader は壊れない。producer は逆にこ�
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 # ---
@@ -269,8 +275,10 @@ producer は `# events:` codebook に新しい行を追加する。宣言があ�
 
 ### 既存型に列を追加する
 
-これも破壊的。古い reader が列数を誤算する。マジックを bump するか、
-新しい event 型として追加すること。
+末尾に省略可能な列 (`?`) を足すのは破壊的ではない。reader は列の並びを
+ファイル自身の codebook から取るので、古い reader も列数を正しく数え、
+古いファイルはその列が欠損として読める。必須の列を足すことと、列の順序を
+変えることは破壊的である。
 
 ## 適合性 (Conformance)
 

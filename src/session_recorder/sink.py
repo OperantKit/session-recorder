@@ -161,10 +161,18 @@ class OklSink:
         self._require_header()
         self._append(encode_phase_enter(timestamp=timestamp, label=label, context=context))
 
-    def write_phase_exit(self, *, timestamp: float, label: str) -> None:
-        """Append a ``phase_exit`` body line."""
+    def write_phase_exit(
+        self, *, timestamp: float, label: str, ended_by: str | None = None
+    ) -> None:
+        """Append a ``phase_exit`` body line.
+
+        ``ended_by`` is what ended the phase: ``"experimenter"`` (an
+        operation by the person running the session), ``"time"``,
+        ``"responses"`` or ``"reinforcers"`` (a duration or count set in
+        advance was reached), or another word for a reason outside these.
+        """
         self._require_header()
-        self._append(encode_phase_exit(timestamp=timestamp, label=label))
+        self._append(encode_phase_exit(timestamp=timestamp, label=label, ended_by=ended_by))
 
     def write_stimulus_on(self, *, timestamp: float, stimulus: str) -> None:
         """Append a ``stimulus_on`` body line (onset of a stimulus

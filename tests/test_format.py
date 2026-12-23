@@ -160,7 +160,9 @@ def test_encode_phase_enter_with_partial_context() -> None:
 
 @pytest.mark.unit
 def test_encode_phase_exit() -> None:
-    assert encode_phase_exit(timestamp=20.0, label="Acquisition") == "20.0\tphase_exit\tAcquisition"
+    assert encode_phase_exit(timestamp=20.0, label="Acquisition") == (
+        "20.0\tphase_exit\tAcquisition\t-"
+    )
 
 
 # --------------------------------------------------------------------------- #

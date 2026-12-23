@@ -50,12 +50,18 @@ class PhaseMarker:
         Foundations-of-context coordinates. Possible keys: ``name``,
         ``time``, ``location``, ``cue``. Empty for ``exit`` markers and
         for phases without associated context.
+    ended_by : str or None
+        What ended the phase (``"experimenter"``, ``"time"``,
+        ``"responses"``, ``"reinforcers"``, or a word of the writer's
+        own). ``None`` for ``enter`` markers and where the log does not
+        say.
     """
 
     kind: str
     timestamp: float
     label: str
     context: dict[str, str]
+    ended_by: str | None = None
 
 
 @dataclass(frozen=True)
@@ -232,6 +238,7 @@ def read_log(
                     timestamp=rec.timestamp,
                     label=str(rec.args["label"]),
                     context={},
+                    ended_by=rec.args.get("ended_by"),
                 )
             )
         else:

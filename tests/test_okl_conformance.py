@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from session_recorder import read_log
 from session_recorder.format import (
     CANONICAL_CODEBOOK,
     HEADER_TERMINATOR,
@@ -128,6 +129,30 @@ def test_conformance_directory_non_empty() -> None:
     the spec layout or this runner's path resolution."""
     assert _VALID, "no valid conformance fixtures found"
     assert _INVALID, "no invalid conformance fixtures found"
+
+
+def _valid_fixture(name: str) -> Path:
+    path = next((p for p in _VALID if p.name == name), None)
+    if path is None:
+        pytest.skip(f"{name} is not in the OperantKitLog checkout")
+    return path
+
+
+def test_fixture_with_ended_by_gives_what_ended_each_phase() -> None:
+    log = read_log(_valid_fixture("08-phase-ended-by.txt"), on_unknown="error")
+    assert [(m.label, m.ended_by) for m in log.phase_markers if m.kind == "exit"] == [
+        ("habituation", "experimenter"),
+        ("lever_exposure", "responses"),
+        ("training", "reinforcers"),
+        ("post_session", "time"),
+        ("removal", None),
+    ]
+
+
+def test_fixture_without_the_ended_by_column_reads_as_absent() -> None:
+    log = read_log(_valid_fixture("02-full-canonical.txt"), on_unknown="error")
+    exits = [(m.label, m.ended_by) for m in log.phase_markers if m.kind == "exit"]
+    assert exits == [("Train", None), ("Test", None)]
 
 
 @pytest.mark.unit
