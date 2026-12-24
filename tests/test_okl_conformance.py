@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from session_recorder import read_log
+from session_recorder import ResponseEvent, phase_sections, read_log, schedule_sections
 from session_recorder.format import (
     CANONICAL_CODEBOOK,
     HEADER_TERMINATOR,
@@ -28,7 +28,6 @@ from session_recorder.format import (
     parse_event_line,
     parse_header,
 )
-from session_recorder.reader import read_log
 
 # Part of the message each invalid fixture must be refused with, so that a
 # fixture refused for another reason fails the test.
@@ -146,6 +145,24 @@ def test_fixture_with_ended_by_gives_what_ended_each_phase() -> None:
         ("training", "reinforcers"),
         ("post_session", "time"),
         ("removal", None),
+    ]
+
+
+def test_fixture_with_phases_without_a_schedule_splits_into_sections() -> None:
+    log = read_log(_valid_fixture("08-phase-ended-by.txt"), on_unknown="error")
+
+    def ids(events: list) -> list[int]:
+        return [e.id for e in events if isinstance(e, ResponseEvent)]
+
+    assert [(s.start_time, s.end_time, ids(s.events)) for s in schedule_sections(log)] == [
+        (70.0, 80.5, [3, 4, 5, 6])
+    ]
+    assert [(p.label, p.has_schedule, ids(p.events)) for p in phase_sections(log)] == [
+        ("habituation", False, [0]),
+        ("lever_exposure", False, [1, 2]),
+        ("training", True, [3, 4, 5, 6]),
+        ("post_session", False, [7]),
+        ("removal", False, []),
     ]
 
 

@@ -24,6 +24,7 @@ Events normally come from session-runner (`SessionRunner(config, sink=OklSink(pa
 
 - Do not write event lines by hand or append to an OKL file with another writer; use `OklSink` so escaping and the codebook stay consistent.
 - Do not call `write_header` twice or on a non-empty file; start a new file per session.
+- Do not count every response of a log as session behavior; a log may hold a habituation period. Take the events from `schedule_sections(read_log(path))`.
 - Do not add an event type or column without updating the OKL v1 specification and its conformance files.
 - Do not describe reinforcers as "rewards" or explain response rates by inner states.
 

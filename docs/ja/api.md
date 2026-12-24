@@ -8,3 +8,41 @@
 - **`session_recorder.format`** は、`SessionEvent` と OKL v1 の wire format の間の正典のシリアライザです。
 - **`session_recorder.medpc`** は、MED-PC IV / V のデータファイル (FORMAT 1 Annotated、FORMAT 4 Stripped with Variable Identification) を OKL のログに変換します。
 - **[形式の資料](format.md):** session-recorder はセッションの出来事を保存するための正典の wire format を持ちます。このページはその言語に依存しないスキーマの資料です。
+
+## 馴化とセッションを分ける
+
+ログには、セッションの前の馴化や、セッションの後の期間も入れられます。その間の反応もふつうの `response` の行なので、ファイルの反応を全部数えると、スケジュールの下での反応と混ざります。`schedule_sections` はスケジュールが効いている区間だけを返し、`phase_sections` はフェイズごとに、その中の出来事を付けて返します。
+
+```python
+from session_recorder import (
+    OklSink,
+    ResponseEvent,
+    SessionState,
+    StateChangeEvent,
+    phase_sections,
+    read_log,
+    schedule_sections,
+)
+
+sink = OklSink("habituation.txt")
+sink.write_header(session_name="demo", clock_type="VirtualClock", session_start=0.0)
+sink.write_phase_enter(timestamp=0.0, label="habituation")
+sink.emit(ResponseEvent(id=1, timestamp=12.5))
+sink.write_phase_exit(timestamp=60.0, label="habituation", ended_by="time")
+sink.write_phase_enter(timestamp=60.0, label="training")
+sink.emit(StateChangeEvent(SessionState.IDLE, SessionState.RUNNING, 60.0))
+for i, t in enumerate([61.0, 63.0, 64.0], start=2):
+    sink.emit(ResponseEvent(id=i, timestamp=t))
+sink.emit(StateChangeEvent(SessionState.RUNNING, SessionState.FINISHED, 65.0))
+sink.write_phase_exit(timestamp=65.0, label="training", ended_by="responses")
+
+log = read_log("habituation.txt")
+for s in schedule_sections(log):
+    responses = [e.timestamp for e in s.events if isinstance(e, ResponseEvent)]
+    print(s.start_time, s.end_time, responses)
+# 60.0 65.0 [61.0, 63.0, 64.0]
+print([(p.label, p.end_time - p.start_time, p.has_schedule) for p in phase_sections(log)])
+# [('habituation', 60.0, False), ('training', 5.0, True)]
+```
+
+どちらの区間も `events` と `raw_records` を持ちます。セッションやフェイズが終わっていない間、`end_time` は `None` です。スケジュールを何度か走らせたログは、1 回ごとに 1 つの区間になります。反応間時間は区間の中で計算し、2 つの区間をまたいで計算しないでください。[README](../../README.ja.md) の例のように `state_change` の行が無いログからは、スケジュールがいつ効いていたかが分かりません。その場合は、`start_time` と `end_time` が `None` の 1 つの区間として全体を返します。決まりの全体は[形式の資料](format.md#ログの区間)にあります。

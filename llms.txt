@@ -27,6 +27,8 @@ print(log.meta.session_name, log.events)  # demo [ResponseEvent(id=1, timestamp=
 
 `read_log` / `iter_records` raise `FileNotFoundError` for a path that does not exist; an empty file reads as a log with no events.
 
+`schedule_sections(log)` returns the stretches in which a schedule was in effect (without habituation or post-session responses); `phase_sections(log)` returns each phase with its events.
+
 ## Docs
 
 - [README](https://github.com/OperantKit/session-recorder/blob/main/README.md): definition, guarantees, interface, scope

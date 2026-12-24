@@ -47,6 +47,7 @@ The body of `fr3.txt` is as follows. From the left: the time in seconds, the typ
 | Presenting stimuli | `write_stimulus_on`, `write_stimulus_off` |
 | Isolation from a slow disk | `BackgroundOklSink` |
 | Reading a large record piece by piece | `iter_records` |
+| Separating the session from habituation | `schedule_sections`, `phase_sections` |
 
 `BackgroundOklSink` returns without waiting for the write. In exchange, a killed process loses the lines not yet written. [Writers and readers in detail](docs/en/api.md) · [Format](docs/en/format.md)
 

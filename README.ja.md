@@ -47,6 +47,7 @@ print(log.meta.metadata["dsl"], len(log.events))  # FR 3 5
 | 刺激の提示 | `write_stimulus_on`、`write_stimulus_off` |
 | ディスクの遅延からの分離 | `BackgroundOklSink` |
 | 大きな記録の逐次読み取り | `iter_records` |
+| セッションと馴化の分離 | `schedule_sections`、`phase_sections` |
 
 `BackgroundOklSink` は、書き込みを待たずに返る。その代わり、強制終了されたときに未書き込みの行を失う。[書き手と読み手の詳細](docs/ja/api.md) · [形式](docs/ja/format.md)
 

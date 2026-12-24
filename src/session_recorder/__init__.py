@@ -12,6 +12,9 @@ Defines the canonical OKL v1 wire format (see
   Python objects.
 - :class:`SessionLog` / :class:`SessionMeta` / :class:`PhaseMarker` —
   typed views over a parsed log.
+- :func:`schedule_sections` / :func:`phase_sections` — split a parsed log
+  into the stretches in which a schedule was in effect, and into its
+  phases.
 - The record types (:class:`ResponseEvent`, :class:`ReinforcerStartEvent`,
   :class:`ReinforcerEndEvent`, :class:`StateChangeEvent`,
   :class:`ComponentChangeEvent`, :data:`SessionEvent`,
@@ -79,6 +82,7 @@ from .reader import (
     iter_records,
     read_log,
 )
+from .sections import PhaseSection, ScheduleSection, phase_sections, schedule_sections
 from .sink import OklSink
 
 try:
@@ -122,6 +126,8 @@ __all__ = [
     "ParsedHeader",
     "ParsedRecord",
     "PhaseMarker",
+    "PhaseSection",
+    "ScheduleSection",
     "SessionLog",
     "SessionMeta",
     "__version__",
@@ -134,6 +140,8 @@ __all__ = [
     "materialise",
     "parse_event_line",
     "parse_header",
+    "phase_sections",
     "read_log",
+    "schedule_sections",
     "write_header",
 ]

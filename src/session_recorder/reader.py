@@ -55,6 +55,9 @@ class PhaseMarker:
         ``"responses"``, ``"reinforcers"``, or a word of the writer's
         own). ``None`` for ``enter`` markers and where the log does not
         say.
+    position : int or None
+        Number of :attr:`SessionLog.raw_records` before the marker in the
+        file. Set by :func:`read_log`; not part of equality.
     """
 
     kind: str
@@ -62,6 +65,7 @@ class PhaseMarker:
     label: str
     context: dict[str, str]
     ended_by: str | None = None
+    position: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -93,6 +97,11 @@ class SessionLog:
     raw_records: list[ParsedRecord]
     phase_markers: list[PhaseMarker]
     unknown_types: frozenset[str] = field(default_factory=frozenset)
+
+
+def _has_session_event(type_name: str) -> bool:
+    """Whether records of this type appear in :attr:`SessionLog.events`."""
+    return type_name in CANONICAL_CODEBOOK and type_name not in STIMULUS_RECORD_TYPES
 
 
 def _phase_context(parsed: ParsedRecord) -> dict[str, str]:
@@ -229,6 +238,7 @@ def read_log(
                     timestamp=rec.timestamp,
                     label=str(rec.args["label"]),
                     context=_phase_context(rec),
+                    position=len(raw_records),
                 )
             )
         elif rec.type == EVENT_TYPE_PHASE_EXIT:
@@ -239,6 +249,7 @@ def read_log(
                     label=str(rec.args["label"]),
                     context={},
                     ended_by=rec.args.get("ended_by"),
+                    position=len(raw_records),
                 )
             )
         else:
@@ -246,7 +257,7 @@ def read_log(
             # Types declared in the codebook but outside the canonical set
             # ("extras are permitted") have no SessionEvent counterpart;
             # they stay available through ``raw_records`` only.
-            if rec.type in CANONICAL_CODEBOOK and rec.type not in STIMULUS_RECORD_TYPES:
+            if _has_session_event(rec.type):
                 events.append(materialise(rec))
 
     meta = header.session_meta()

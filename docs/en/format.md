@@ -268,6 +268,37 @@ smuggle non-canonical encodings.
 `grep '^[0-9]' session.txt | awk -F'\t' '$2=="response"' | wc -l`
 returns the response count without preprocessing.
 
+## Sections of a log
+
+A log may hold phases without a schedule, such as a habituation period
+before the session. By the codebook of the specification, in a log that
+records `state_change` no schedule is in effect before the first change to
+`RUNNING`, nor from a change to `FINISHED` or `IDLE` until the next change to
+`RUNNING`. The Python reader splits a parsed log accordingly:
+
+- `schedule_sections(log)` returns the stretches in which a schedule was in
+  effect. `REINFORCING` and `PAUSED` lie inside a stretch.
+- `phase_sections(log)` returns the phases, with `label`, `context`,
+  `ended_by`, and `has_schedule` (whether a schedule was in effect during any
+  part of the phase).
+
+Each section has `start_time`, `end_time`, and its `events` and
+`raw_records`. Sections are split by the **order of the lines**, not by time:
+at a boundary, `phase_exit`, `phase_enter`, and `state_change` often carry the
+same timestamp. The two `state_change` lines that start and end a schedule
+section are part of it.
+
+| Log | Result |
+|---|---|
+| No `state_change` line | `schedule_sections` returns the whole log as one section with `start_time` and `end_time` absent (`None`); `has_schedule` is `None`. A log being written whose session has not started yet reads the same way |
+| `state_change` lines, but no change to `RUNNING` | No schedule section |
+| Several runs of a schedule | One schedule section per run |
+| Session not finished | The last schedule section has no `end_time` |
+| No phase lines | `phase_sections` returns an empty list |
+| Phase not closed | It runs to the end of the log and has no `end_time`, even if another phase is entered after it |
+| Phases that overlap | `phase_exit` closes the most recent open `phase_enter` of the same label; an event belongs to every phase that encloses it |
+| `phase_exit` that closes nothing | No section |
+
 ## Crash safety
 
 The writer appends one body line at a time and flushes per write. A

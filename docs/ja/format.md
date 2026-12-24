@@ -249,6 +249,34 @@ escape を追加しても古い reader は壊れない。producer は逆にこ�
 `grep '^[0-9]' session.txt | awk -F'\t' '$2=="response"' | wc -l`
 で前処理なしに response 数が数えられる。
 
+## ログの区間
+
+ログには、セッションの前の馴化のように、スケジュールの無いフェイズが入ることが
+ある。仕様の codebook によれば、`state_change` を記録するログでは、最初に
+`RUNNING` になる前と、`FINISHED` か `IDLE` になってから次に `RUNNING` になるまでは、
+スケジュールは効いていない。Python の reader は、読んだログをこの決まりで分ける:
+
+- `schedule_sections(log)` は、スケジュールが効いている区間を返す。
+  `REINFORCING` と `PAUSED` は区間の中である。
+- `phase_sections(log)` は、フェイズを `label`・`context`・`ended_by`・
+  `has_schedule` (フェイズの一部でもスケジュールが効いていたか) つきで返す。
+
+どちらの区間も `start_time`・`end_time` と、その中の `events`・`raw_records` を
+持つ。境目は時刻ではなく**行の順**で決める。境目では `phase_exit`・`phase_enter`・
+`state_change` が同じ時刻に並ぶことが多いためである。スケジュールの区間を始める
+`state_change` と終える `state_change` の行は、その区間に含める。
+
+| ログ | 結果 |
+|---|---|
+| `state_change` の行が無い | `schedule_sections` は全体を 1 つの区間として返し、`start_time` と `end_time` は欠損 (`None`)。`has_schedule` も `None`。書き込み中で、セッションがまだ始まっていないログも同じ読み方になる |
+| `state_change` はあるが `RUNNING` にならない | スケジュールの区間は無い |
+| スケジュールを何度か走らせた | 1 回ごとに 1 つの区間 |
+| セッションが終わっていない | 最後の区間の `end_time` が無い |
+| フェイズの行が無い | `phase_sections` は空のリストを返す |
+| 閉じていないフェイズ | ログの終わりまで続き、`end_time` が無い。後から別のフェイズに入っても同じ |
+| 重なるフェイズ | `phase_exit` は、同じ label の開いている `phase_enter` のうち最も新しいものを閉じる。出来事は、それを囲むすべてのフェイズに属する |
+| 何も閉じない `phase_exit` | 区間を作らない |
+
 ## クラッシュ耐性
 
 writer は body 行を 1 件ずつ append し、毎回 flush する。
