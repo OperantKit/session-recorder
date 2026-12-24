@@ -113,28 +113,67 @@ the apparatus stamped on the response with its own clock, kept as a record
 the file's own codebook, so a log whose header declares `response` without
 `device_time` still reads, with `device_time` absent.
 
-### Extension: `apparatus_disconnected`
+### Extension: the port to the apparatus
 
 A log written from an apparatus on a port may also declare the extension
-type below, which is not canonical. Its line means that the port failed
-during the session: the log is complete up to that line, and the session
-did not finish.
+types below, which are not canonical. They say when the port was gone and
+what was lost by it. The session goes on in the meantime: whether it
+finished is told by its last lines, as in any other log, and not by these.
 
 ```
-#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str
+#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str connection:str
+#   apparatus_reconnected: connection:str host_time:float outage:float
+#   apparatus_resumed : device_time:float device_restarted:bool? lost_lines:int?
+#   reinforcer_undelivered: id:int operandum:int? reason:str
 ```
+
+| Type | Written when |
+|---|---|
+| `apparatus_disconnected` | The port failed |
+| `apparatus_reconnected` | The port was opened again |
+| `apparatus_resumed` | The first response after a reconnection arrived; the line follows that `response` |
+| `reinforcer_undelivered` | The command for a reinforcer did not go out; the line follows its `reinforcer_start` |
+
+Each line is written when it happens, so it is in the file even if the
+program is killed later.
 
 | Field | Meaning |
 |---|---|
-| `operation` | What failed: `read`, or `write`, in which case the last command (for example the one that follows a `reinforcer_start`) may not have reached the apparatus |
-| `host_time` | The host clock when the failure was seen, in seconds |
-| `device_time` | The last time stamped by the apparatus that reached the host (`-` when there was none) |
+| `connection` | What the port carried: `responses`, `reinforcers`, or `both` |
+| `operation` | What failed: `read` or `write` |
+| `host_time` | The host clock when the line was written, in seconds |
+| `device_time` | The apparatus's own clock: in `apparatus_disconnected` the last time that reached the host (`-` when there was none), in `apparatus_resumed` the first time after the reconnection |
 | `cause` | The error the port raised |
+| `outage` | Seconds from the `apparatus_disconnected` line of the same `connection`, on the host clock |
+| `device_restarted` | Whether the apparatus's clock started again during the outage (`-` when that cannot be told) |
+| `lost_lines` | How many lines the apparatus sent that did not arrive, from the numbers it gives them (`-` when it gives none or they are not read) |
+| `id`, `operandum` | Those of the `reinforcer_start` |
+| `reason` | `disconnected`: the port was already gone, and nothing was sent. `write_failed`: sending the command is what failed, so it may still have reached the apparatus |
+
+**Reading a log with an outage.**
+
+- From an `apparatus_disconnected` line whose `connection` is `responses` or
+  `both` to the `apparatus_reconnected` line of the same `connection`,
+  responses were not recorded. No response in that interval does not mean
+  that the subject did not respond. Leave the interval out of a response
+  rate, both its responses and its time, and leave out the interresponse
+  time that spans it. Without an `apparatus_reconnected` line the interval
+  lasts until the end of the log.
+- An apparatus may keep the responses made during the outage and send them
+  afterwards. Their `timestamp` is then when they arrived; `device_time`
+  tells when they were made.
+- When `connection` is `reinforcers`, the responses were recorded as usual.
+- A reinforcer with a `reinforcer_undelivered` line has its
+  `reinforcer_start` and `reinforcer_end` like any other and counts toward
+  the session's exit condition, but the subject did not get it (with
+  `write_failed`: may not have).
+- A command that was sent just before the port failed can be lost without a
+  `reinforcer_undelivered` line, because the host sees no error.
 
 The line's `timestamp` is on the log's own clock, like every other line. In
-a log whose clock is the apparatus's (`clock_type = "device"`) it is the last
-time that reached the host, because the host cannot read that clock after
-the failure.
+a log whose clock is the apparatus's (`clock_type = "device"`), that of
+`apparatus_disconnected` is the last time that reached the host, because the
+host cannot read that clock after the failure.
 
 ## Body
 

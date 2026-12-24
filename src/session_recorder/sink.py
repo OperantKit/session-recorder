@@ -24,11 +24,14 @@ from .format import (
     APPARATUS_CODEBOOK,
     CANONICAL_CODEBOOK,
     EVENT_TYPE_APPARATUS_DISCONNECTED,
+    EVENT_TYPE_APPARATUS_RECONNECTED,
+    EVENT_TYPE_APPARATUS_RESUMED,
+    EVENT_TYPE_REINFORCER_UNDELIVERED,
     Field,
-    encode_apparatus_disconnected,
     encode_event,
     encode_phase_enter,
     encode_phase_exit,
+    encode_record,
     encode_stimulus_off,
     encode_stimulus_on,
     write_header,
@@ -91,8 +94,9 @@ class OklSink:
 
         ``codebook`` replaces :data:`CANONICAL_CODEBOOK` in the header;
         it must contain the canonical types. Pass
-        :data:`APPARATUS_CODEBOOK` for a log that
-        :meth:`write_apparatus_disconnected` may end.
+        :data:`APPARATUS_CODEBOOK` for a log that is to say when the port
+        to the apparatus was gone (:meth:`write_apparatus_disconnected`
+        and the three methods after it).
         """
         if self._header_written:
             raise RuntimeError("OKL v1 header already written")
@@ -186,37 +190,89 @@ class OklSink:
         operation: str,
         host_time: float,
         cause: str,
+        connection: str,
         device_time: float | None = None,
     ) -> None:
         """Append an ``apparatus_disconnected`` body line: the port to the
-        apparatus failed, so the log ends here without the session having
-        finished.
+        apparatus failed.
 
         ``timestamp`` is on the log's own clock. ``operation`` is what
-        failed (``"read"`` or ``"write"``); after a failed write the last
-        command may not have reached the apparatus. ``host_time`` is the
-        host clock when the failure was seen, and ``device_time`` the last
-        time stamped by the apparatus that reached the host.
+        failed (``"read"`` or ``"write"``). ``host_time`` is the host clock
+        when the failure was seen, and ``device_time`` the last time stamped
+        by the apparatus that reached the host. ``connection`` says what the
+        port carried: ``"responses"``, ``"reinforcers"`` or ``"both"``.
 
-        Raises :class:`ValueError` unless the header was written with
-        :data:`APPARATUS_CODEBOOK`'s declaration of the type.
+        This and the other lines about the port raise :class:`ValueError`
+        unless the header was written with :data:`APPARATUS_CODEBOOK`.
         """
+        self._append_apparatus(
+            timestamp,
+            EVENT_TYPE_APPARATUS_DISCONNECTED,
+            operation=operation,
+            host_time=host_time,
+            device_time=device_time,
+            cause=cause,
+            connection=connection,
+        )
+
+    def write_apparatus_reconnected(
+        self, *, timestamp: float, connection: str, host_time: float, outage: float
+    ) -> None:
+        """Append an ``apparatus_reconnected`` body line: the port that
+        carried ``connection`` is open again, ``outage`` seconds of the host
+        clock after its ``apparatus_disconnected``."""
+        self._append_apparatus(
+            timestamp,
+            EVENT_TYPE_APPARATUS_RECONNECTED,
+            connection=connection,
+            host_time=host_time,
+            outage=outage,
+        )
+
+    def write_apparatus_resumed(
+        self,
+        *,
+        timestamp: float,
+        device_time: float,
+        device_restarted: bool | None = None,
+        lost_lines: int | None = None,
+    ) -> None:
+        """Append an ``apparatus_resumed`` body line: the first thing the
+        apparatus sent after a reconnection has arrived, stamped
+        ``device_time`` by its clock. Leave out what is not known."""
+        self._append_apparatus(
+            timestamp,
+            EVENT_TYPE_APPARATUS_RESUMED,
+            device_time=device_time,
+            device_restarted=device_restarted,
+            lost_lines=lost_lines,
+        )
+
+    def write_reinforcer_undelivered(
+        self, *, timestamp: float, id: int, reason: str, operandum: int | None = None
+    ) -> None:
+        """Append a ``reinforcer_undelivered`` body line: the command for the
+        reinforcer whose ``reinforcer_start`` has this ``id`` did not go out.
+
+        ``reason`` is ``"disconnected"`` when the port was already gone, and
+        ``"write_failed"`` when sending the command is what failed, in which
+        case it may still have reached the apparatus."""
+        self._append_apparatus(
+            timestamp,
+            EVENT_TYPE_REINFORCER_UNDELIVERED,
+            id=id,
+            operandum=operandum,
+            reason=reason,
+        )
+
+    def _append_apparatus(self, timestamp: float, kind: str, **args: Any) -> None:
         self._require_header()
-        kind = EVENT_TYPE_APPARATUS_DISCONNECTED
         if self._codebook.get(kind) != APPARATUS_CODEBOOK[kind]:
             raise ValueError(
                 f"the header does not declare {kind!r}; "
                 "pass codebook=APPARATUS_CODEBOOK to write_header"
             )
-        self._append(
-            encode_apparatus_disconnected(
-                timestamp=timestamp,
-                operation=operation,
-                host_time=host_time,
-                device_time=device_time,
-                cause=cause,
-            )
-        )
+        self._append(encode_record(timestamp, kind, args, APPARATUS_CODEBOOK))
 
     def _require_header(self) -> None:
         if not self._header_written:

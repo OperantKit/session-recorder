@@ -68,9 +68,12 @@ EVENT_TYPE_PHASE_EXIT: Final = "phase_exit"
 EVENT_TYPE_STIMULUS_ON: Final = "stimulus_on"
 EVENT_TYPE_STIMULUS_OFF: Final = "stimulus_off"
 
-# Extension type (not canonical): written when the port to the apparatus
-# fails during a session. A file that can contain it declares it.
+# Extension types (not canonical), about the port to the apparatus. A file
+# that can contain them declares them.
 EVENT_TYPE_APPARATUS_DISCONNECTED: Final = "apparatus_disconnected"
+EVENT_TYPE_APPARATUS_RECONNECTED: Final = "apparatus_reconnected"
+EVENT_TYPE_APPARATUS_RESUMED: Final = "apparatus_resumed"
+EVENT_TYPE_REINFORCER_UNDELIVERED: Final = "reinforcer_undelivered"
 
 PHASE_RECORD_TYPES: Final = frozenset({EVENT_TYPE_PHASE_ENTER, EVENT_TYPE_PHASE_EXIT})
 # Stimulus presentations name no theory's role; they have no
@@ -131,7 +134,7 @@ CANONICAL_CODEBOOK: Final[dict[str, tuple[Field, ...]]] = {
 
 
 # The codebook of a log written from an apparatus on a port: the canonical
-# types plus ``apparatus_disconnected``.
+# types plus those that say when the port was gone and what was lost by it.
 APPARATUS_CODEBOOK: Final[dict[str, tuple[Field, ...]]] = {
     **CANONICAL_CODEBOOK,
     EVENT_TYPE_APPARATUS_DISCONNECTED: (
@@ -140,6 +143,24 @@ APPARATUS_CODEBOOK: Final[dict[str, tuple[Field, ...]]] = {
         # Last time stamped by the apparatus that reached the host.
         Field("device_time", "float", True),
         Field("cause", "str", False),
+        Field("connection", "str", False),  # "both", "responses" or "reinforcers"
+    ),
+    EVENT_TYPE_APPARATUS_RECONNECTED: (
+        Field("connection", "str", False),
+        Field("host_time", "float", False),
+        Field("outage", "float", False),  # seconds since the disconnect, host clock
+    ),
+    # Known only once the apparatus has sent something, so not a part of
+    # ``apparatus_reconnected``, which is written when the port is back.
+    EVENT_TYPE_APPARATUS_RESUMED: (
+        Field("device_time", "float", False),
+        Field("device_restarted", "bool", True),
+        Field("lost_lines", "int", True),
+    ),
+    EVENT_TYPE_REINFORCER_UNDELIVERED: (
+        Field("id", "int", False),  # that of the ``reinforcer_start``
+        Field("operandum", "int", True),
+        Field("reason", "str", False),  # "disconnected" or "write_failed"
     ),
 }
 
@@ -667,28 +688,6 @@ def encode_stimulus_on(*, timestamp: float, stimulus: str) -> str:
 def encode_stimulus_off(*, timestamp: float, stimulus: str) -> str:
     """Encode the offset of a stimulus presentation (``stimulus_off``)."""
     return _encode_line(timestamp, EVENT_TYPE_STIMULUS_OFF, {"stimulus": stimulus})
-
-
-def encode_apparatus_disconnected(
-    *,
-    timestamp: float,
-    operation: str,
-    host_time: float,
-    cause: str,
-    device_time: float | None = None,
-) -> str:
-    """Encode the loss of the apparatus (``apparatus_disconnected``)."""
-    return encode_record(
-        timestamp,
-        EVENT_TYPE_APPARATUS_DISCONNECTED,
-        {
-            "operation": operation,
-            "host_time": host_time,
-            "device_time": device_time,
-            "cause": cause,
-        },
-        APPARATUS_CODEBOOK,
-    )
 
 
 # --------------------------------------------------------------------------- #

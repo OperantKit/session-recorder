@@ -103,26 +103,62 @@ writer は最低限以下を codebook に出力すること (追加は許容):
 `-` になる。reader は列の並びをファイル自身の codebook から取るので、ヘッダの
 `response` に `device_time` が無いログもそのまま読め、`device_time` は欠損になる。
 
-### 拡張: `apparatus_disconnected`
+### 拡張: 機器とのポート
 
 ポートにつないだ機器から書くログは、次の拡張の種類も宣言してよい
-(canonical ではない)。この行は、セッションの途中でポートが失敗したことを
-表す。ログはその行までそろっており、セッションは終わっていない。
+(canonical ではない)。ポートが切れていた時間と、それで失われた物を表す。
+その間もセッションは続く。セッションが終わったかどうかは、ほかのログと同じく
+最後の行から分かり、これらの行からは分からない。
 
 ```
-#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str
+#   apparatus_disconnected: operation:str host_time:float device_time:float? cause:str connection:str
+#   apparatus_reconnected: connection:str host_time:float outage:float
+#   apparatus_resumed : device_time:float device_restarted:bool? lost_lines:int?
+#   reinforcer_undelivered: id:int operandum:int? reason:str
 ```
+
+| 種類 | 書かれる時 |
+|---|---|
+| `apparatus_disconnected` | ポートが失敗した時 |
+| `apparatus_reconnected` | ポートを開き直せた時 |
+| `apparatus_resumed` | 再接続後の最初の反応が届いた時。その `response` の次の行になる |
+| `reinforcer_undelivered` | 強化子の命令を送れなかった時。その `reinforcer_start` より後の行になる |
+
+どの行も起きた時に書くので、後でプログラムが強制終了されてもファイルに残る。
 
 | フィールド | 意味 |
 |---|---|
-| `operation` | 失敗した操作。`read` か `write`。`write` のときは、最後の命令 (たとえば `reinforcer_start` に続く命令) が機器に届いていない可能性がある |
-| `host_time` | 失敗が分かった時点のホストの時計 (秒) |
-| `device_time` | ホストに届いた、機器が付けた最後の時刻 (無ければ `-`) |
+| `connection` | そのポートが運んでいた物。`responses` (反応)、`reinforcers` (強化子の命令)、`both` (両方) |
+| `operation` | 失敗した操作。`read` か `write` |
+| `host_time` | 行を書いた時点のホストの時計 (秒) |
+| `device_time` | 機器自身の時計の時刻。`apparatus_disconnected` ではホストに届いた最後の時刻 (無ければ `-`)、`apparatus_resumed` では再接続後の最初の時刻 |
 | `cause` | ポートが出したエラー |
+| `outage` | 同じ `connection` の `apparatus_disconnected` の行からの秒数 (ホストの時計) |
+| `device_restarted` | 切れている間に機器の時計が始めからになったか (分からなければ `-`) |
+| `lost_lines` | 機器が送ったのに届かなかった行の数。機器が行に付ける番号から数える (番号が無い・読んでいないときは `-`) |
+| `id`、`operandum` | 対応する `reinforcer_start` と同じ値 |
+| `reason` | `disconnected`: ポートが既に切れていて、何も送っていない。`write_failed`: 命令の送信そのものが失敗した。機器に届いている可能性は残る |
+
+**切断のあるログの読み方。**
+
+- `connection` が `responses` か `both` の `apparatus_disconnected` の行から、
+  同じ `connection` の `apparatus_reconnected` の行までは、反応を記録できて
+  いない区間である。この区間に反応が無いことは、被験体が反応しなかったことを
+  意味しない。反応率の計算では、区間の反応と時間の両方を除く。区間をまたぐ
+  反応間時間も除く。`apparatus_reconnected` の行が無ければ、区間はログの
+  終わりまで続く。
+- 機器が、切れている間の反応をためておき、後で送ることがある。その反応の
+  `timestamp` は届いた時刻になる。反応した時刻は `device_time` から分かる。
+- `connection` が `reinforcers` のときは、反応は普段どおり記録されている。
+- `reinforcer_undelivered` の行がある強化子も、ほかと同じく `reinforcer_start` と
+  `reinforcer_end` を持ち、セッションの終了条件の数に入る。ただし被験体には
+  届いていない (`write_failed` のときは、届いていない可能性がある)。
+- ポートが失敗する直前に送った命令は、`reinforcer_undelivered` の行を残さずに
+  失われることがある。ホストにはエラーが見えないためである。
 
 行の `timestamp` は、ほかの行と同じくログ自身の時計の時刻である。機器の時計の
-ログ (`clock_type = "device"`) では、届いた最後の時刻になる。失敗の後、ホストは
-機器の時計を読めないためである。
+ログ (`clock_type = "device"`) では、`apparatus_disconnected` の `timestamp` は
+届いた最後の時刻になる。失敗の後、ホストは機器の時計を読めないためである。
 
 ## Body
 
