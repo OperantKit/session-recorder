@@ -6,6 +6,8 @@ Defines the canonical OKL v1 wire format (see
 - :class:`OklSink` — implements :class:`session_recorder.EventSink` by
   writing an OKL v1 header then appending each event as a TSV body
   line.
+- :class:`BackgroundOklSink` — writes the same file without making the
+  caller wait for the disk.
 - :func:`read_log` / :func:`iter_records` — read OKL v1 logs back into
   Python objects.
 - :class:`SessionLog` / :class:`SessionMeta` / :class:`PhaseMarker` —
@@ -23,6 +25,7 @@ Driving a session is *not* this package's responsibility — see
 
 from __future__ import annotations
 
+from .background import BackgroundOklSink
 from .events import (
     ComponentChangeEvent,
     ReinforcerEndEvent,
@@ -82,6 +85,7 @@ except ImportError:
     __version__ = "0.0.0+unknown"
 __all__ = [
     "APPARATUS_CODEBOOK",
+    "BackgroundOklSink",
     "CANONICAL_CODEBOOK",
     "ComponentChangeEvent",
     "EventSink",

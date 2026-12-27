@@ -16,6 +16,7 @@ dedicated helpers since they are not :class:`SessionEvent` instances.
 from __future__ import annotations
 
 from datetime import datetime
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -105,29 +106,24 @@ class OklSink:
                 f"OKL v1 header must be at byte 0; {self.output_path} is non-empty. "
                 "Write to a fresh path or truncate before re-running."
             )
-        before = self._byte_offset()
-        with self.output_path.open("a", encoding="utf-8", newline="") as f:
-            write_header(
-                f,
-                session_name=session_name,
-                clock_type=clock_type,
-                session_start=session_start,
-                subject_id=subject_id,
-                replication_index=replication_index,
-                experiment_name=experiment_name,
-                protocol_id=protocol_id,
-                task_file_hash=task_file_hash,
-                wall_clock_start=wall_clock_start,
-                notes=notes,
-                metadata=metadata,
-                codebook=codebook,
-            )
-        after = self._byte_offset()
-        # Mirror only the bytes we just produced, decoded once.
-        with self.output_path.open("rb") as f:
-            f.seek(before)
-            new_bytes = f.read(after - before)
-        self._lines.extend(new_bytes.decode("utf-8").splitlines())
+        header = StringIO()
+        write_header(
+            header,
+            session_name=session_name,
+            clock_type=clock_type,
+            session_start=session_start,
+            subject_id=subject_id,
+            replication_index=replication_index,
+            experiment_name=experiment_name,
+            protocol_id=protocol_id,
+            task_file_hash=task_file_hash,
+            wall_clock_start=wall_clock_start,
+            notes=notes,
+            metadata=metadata,
+            codebook=codebook,
+        )
+        self._begin(header.getvalue())
+        self._lines.extend(header.getvalue().splitlines())
         self._codebook = dict(codebook or CANONICAL_CODEBOOK)
         self._header_written = True
 
@@ -146,9 +142,6 @@ class OklSink:
             notes=list(meta.notes) if meta.notes else None,
             metadata=dict(meta.metadata) if meta.metadata else None,
         )
-
-    def _byte_offset(self) -> int:
-        return self.output_path.stat().st_size if self.output_path.exists() else 0
 
     def emit(self, event: SessionEvent) -> None:
         """Serialise ``event`` and append it as one OKL v1 body line."""
@@ -281,6 +274,14 @@ class OklSink:
             )
 
     def _append(self, line: str) -> None:
+        self._write(line + "\n")
         self._lines.append(line)
+
+    def _begin(self, text: str) -> None:
+        """Write the header."""
+        self._write(text)
+
+    def _write(self, text: str) -> None:
+        """Append ``text``, whole lines, to the file."""
         with self.output_path.open("a", encoding="utf-8", newline="") as f:
-            f.write(line + "\n")
+            f.write(text)

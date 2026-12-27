@@ -250,6 +250,11 @@ crash mid-write leaves a torn final line that lacks a terminating `\n`.
 Readers MUST treat the prefix up to the last fully-framed line as
 canonical and ignore the torn fragment.
 
+`BackgroundOklSink` appends the lines that have come up since its last
+write together, from another thread. A process that is killed loses the
+lines that were still waiting, and the file ends before them; the rule for
+readers is the same.
+
 ## Schema evolution
 
 ### Adding a new event type
