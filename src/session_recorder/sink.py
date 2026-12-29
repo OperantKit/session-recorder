@@ -15,6 +15,7 @@ dedicated helpers since they are not :class:`SessionEvent` instances.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
@@ -97,7 +98,8 @@ class OklSink:
         it must contain the canonical types. Pass
         :data:`APPARATUS_CODEBOOK` for a log that is to say when the port
         to the apparatus was gone (:meth:`write_apparatus_disconnected`
-        and the three methods after it).
+        and the three methods after it), and one that declares a type of
+        your own to write its lines with :meth:`write_custom`.
         """
         if self._header_written:
             raise RuntimeError("OKL v1 header already written")
@@ -175,6 +177,30 @@ class OklSink:
         presentation)."""
         self._require_header()
         self._append(encode_stimulus_off(timestamp=timestamp, stimulus=stimulus))
+
+    def write_custom(self, *, timestamp: float, type: str, args: Mapping[str, Any]) -> None:
+        """Append one body line of a type that is not canonical.
+
+        ``type`` must be declared in the ``codebook`` given to
+        :meth:`write_header`, and ``args`` holds its fields by name; an
+        optional field may be left out. Raises :class:`ValueError` for a
+        type the header does not declare, for a canonical type (those have
+        :meth:`emit` and methods of their own) and for a name that is not a
+        field of the type. Nothing is written then.
+        """
+        self._require_header()
+        if type in CANONICAL_CODEBOOK:
+            raise ValueError(f"{type!r} is a canonical type; write_custom is for the others")
+        fields = self._codebook.get(type)
+        if fields is None:
+            raise ValueError(
+                f"the header does not declare {type!r}; add it to the codebook of write_header"
+            )
+        names = {field.name for field in fields}
+        for name in args:
+            if name not in names:
+                raise ValueError(f"{type!r} has no field {name!r}")
+        self._append(encode_record(timestamp, type, dict(args), self._codebook))
 
     def write_apparatus_disconnected(
         self,

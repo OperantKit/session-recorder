@@ -175,6 +175,24 @@ a log whose clock is the apparatus's (`clock_type = "device"`), that of
 `apparatus_disconnected` is the last time that reached the host, because the
 host cannot read that clock after the failure.
 
+### Extension: sync pulses
+
+A log of a session whose apparatus also sent sync pulses to other recording
+devices (physiology, photometry, cameras) may declare one more extension
+type. Each device records the pulses with its own clock, and the two lists
+of times are what its clock is mapped to the apparatus's with.
+
+```
+#   sync_pulse        : id:int device_time:float?
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | The number the sender gave the pulse, from 1. A number left out is a pulse that was sent but whose line did not arrive. The numbers begin again when the apparatus restarts |
+| `device_time` | The onset of the pulse on the clock of the apparatus that sent it (`-` when it has none). Map with this column, not with `timestamp`: in a log on the host's clock, `timestamp` is when the line arrived |
+
+A log without pulses does not declare the type.
+
 ## Body
 
 Body lines are pure TSV — no JSON, no quoting, no escaping beyond TSV

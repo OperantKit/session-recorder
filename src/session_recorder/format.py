@@ -75,6 +75,9 @@ EVENT_TYPE_APPARATUS_RECONNECTED: Final = "apparatus_reconnected"
 EVENT_TYPE_APPARATUS_RESUMED: Final = "apparatus_resumed"
 EVENT_TYPE_REINFORCER_UNDELIVERED: Final = "reinforcer_undelivered"
 
+# Extension type (not canonical): a pulse sent to other recording devices.
+EVENT_TYPE_SYNC_PULSE: Final = "sync_pulse"
+
 PHASE_RECORD_TYPES: Final = frozenset({EVENT_TYPE_PHASE_ENTER, EVENT_TYPE_PHASE_EXIT})
 # Stimulus presentations name no theory's role; they have no
 # SessionEvent counterpart and stay in ``SessionLog.raw_records``.
@@ -161,6 +164,17 @@ APPARATUS_CODEBOOK: Final[dict[str, tuple[Field, ...]]] = {
         Field("id", "int", False),  # that of the ``reinforcer_start``
         Field("operandum", "int", True),
         Field("reason", "str", False),  # "disconnected" or "write_failed"
+    ),
+}
+
+
+# The codebook of a log that says when sync pulses were sent to other
+# recording devices. Merge it with ``APPARATUS_CODEBOOK`` to declare both.
+SYNC_PULSE_CODEBOOK: Final[dict[str, tuple[Field, ...]]] = {
+    **CANONICAL_CODEBOOK,
+    EVENT_TYPE_SYNC_PULSE: (
+        Field("id", "int", False),  # the number of the pulse, from 1
+        Field("device_time", "float", True),  # its onset on the clock of the sender
     ),
 }
 
