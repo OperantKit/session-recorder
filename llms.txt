@@ -29,7 +29,9 @@ print(log.meta.session_name, log.events)  # demo [ResponseEvent(id=1, timestamp=
 
 ## Docs
 
-- [README](https://github.com/OperantKit/session-recorder/blob/main/README.md): role, example, why not to hand-roll a logger, quick start
+- [README](https://github.com/OperantKit/session-recorder/blob/main/README.md): definition, guarantees, interface, scope
+- [Writing and reading logs](https://github.com/OperantKit/session-recorder/blob/main/docs/en/api.md): `OklSink`, `BackgroundOklSink`, `read_log`
+- [Converting MED-PC data](https://github.com/OperantKit/session-recorder/blob/main/docs/en/medpc.md): `session_recorder.medpc`
 - [AGENTS.md](https://github.com/OperantKit/session-recorder/blob/main/AGENTS.md): when to use this package and what not to do
 - [Format reference](https://github.com/OperantKit/session-recorder/blob/main/docs/en/format.md): OKL v1 schema as implemented here
 
