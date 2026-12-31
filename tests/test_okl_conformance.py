@@ -27,6 +27,17 @@ from session_recorder.format import (
     parse_event_line,
     parse_header,
 )
+from session_recorder.reader import read_log
+
+# Part of the message each invalid fixture must be refused with, so that a
+# fixture refused for another reason fails the test.
+_REASONS = {
+    "01-missing-required-key.txt": "missing required keys: ['session_start']",
+    "02-wrong-magic.txt": "expected '# OKL v1' as first line",
+    "03-column-count-mismatch.txt": "expected 2 payload cols, got 3",
+    "04-required-field-absent.txt": "required field 'id' got absent token",
+    "05-unknown-event-type.txt": "unknown event type 'mystery'",
+}
 
 
 def _conformance_root() -> Path | None:
@@ -87,16 +98,24 @@ class TestOklConformance:
 
     @pytest.mark.parametrize("path", _INVALID, ids=_ids(_INVALID))
     def test_invalid_fixture_rejected(self, path: Path) -> None:
-        text = path.read_text(encoding="utf-8")
-        lines = text.splitlines()
+        with pytest.raises((ValueError, KeyError)) as info:
+            read_log(path)
+        assert _REASONS[path.name] in str(info.value)
 
-        with pytest.raises((ValueError, KeyError)):
-            header, consumed = parse_header(iter(lines))
-            for line in lines[consumed:]:
-                stripped = line.strip()
-                if not stripped:
-                    continue
-                parse_event_line(stripped, header.codebook)
+    def test_every_invalid_fixture_has_a_reason(self) -> None:
+        assert {p.name for p in _INVALID} == set(_REASONS)
+
+    def test_a_single_dash_is_read_as_a_string(self) -> None:
+        path = next(p for p in _VALID if p.name == "03-tsv-escapes.txt")
+        notes = [r.args["text"] for r in read_log(path).raw_records]
+        assert notes == [
+            "plain",
+            "with\ttab",
+            "with\nnewline",
+            "with\\backslash",
+            "-",
+            "double-dash--in-the-middle",
+        ]
 
 
 @pytest.mark.skipif(

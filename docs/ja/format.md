@@ -257,10 +257,10 @@ append する。プロセスが強制終了されると、まだ書いていな�
 
 ### 新しい event 型を追加する
 
-producer は `# events:` codebook に新しい行を追加する。新型を知らない
-reader はリファレンス実装の `on_unknown` ポリシー (`"warn"` /
-`"skip"` / `"error"`) に従う。default の `"warn"` は未知行を skip し
-1 度だけ警告する。
+producer は `# events:` codebook に新しい行を追加する。宣言があれば、
+その型を知らない reader も行を読める。宣言のない型の行があるファイルは
+不正である。リファレンス実装の reader は、default ではその行でエラーになり、
+`on_unknown="warn"` か `"skip"` を渡したときだけ読み飛ばす。
 
 ### 既存型を削除・改名する
 
@@ -284,7 +284,7 @@ reader はリファレンス実装の `on_unknown` ポリシー (`"warn"` /
 - LF と CRLF の両方を受容する
 - body の空行を skip する
 - 先頭が `# OKL v1` でないファイルを拒否する
-- codebook に宣言のない `type` を `on_unknown` ポリシーに従って処理する
+- codebook に宣言のない `type` の行を拒否する (読み飛ばしは、呼び出し側が求めたときだけ)
 - 末尾 `\n` を欠く torn 行を破棄する
 
 ## ファイル名規約

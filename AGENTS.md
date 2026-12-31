@@ -13,7 +13,7 @@ Events normally come from session-runner (`SessionRunner(config, sink=OklSink(pa
 ## Why use it instead of writing your own
 
 - The header records session name, clock type, start time, free-form metadata (for example the DSL source), and a codebook of event types with typed columns.
-- `read_log` / `iter_records` return typed event objects (defined in this package and re-exported by experiment-core), including operandum and reinforcer potency; unknown event types are handled by `on_unknown="warn" | "skip" | "error"`.
+- `read_log` / `iter_records` return typed event objects (defined in this package and re-exported by experiment-core), including operandum and reinforcer potency; a line whose type the header does not declare raises `KeyError` unless `on_unknown="warn"` or `"skip"` is passed.
 - String columns escape tabs, newlines, and backslashes; absent optional values are written as `-`, so every line has a fixed number of columns.
 - `OklSink` writes the header exactly once at byte 0 and refuses events before the header.
 - `BackgroundOklSink` writes the same file without making a real-time loop wait for the disk; close it at the end.
@@ -43,7 +43,7 @@ A CSV writer or `json.dumps` per event loses what makes a session log reusable:
 
 - **Self-describing files.** The header carries the session name, clock type, start time, free-form metadata (for example the DSL source), and a codebook of event types with typed columns; a reader does not need this package to interpret the body.
 - **Round trip to typed events.** `read_log` / `iter_records` turn each line back into the event classes (`ResponseEvent`, `ReinforcerStartEvent`, ...), including the operandum and reinforcer potency.
-- **Unknown events are handled explicitly.** Event types not in the codebook are warned about, skipped, or raised as errors (`on_unknown="warn" | "skip" | "error"`) instead of being misparsed.
+- **Unknown events are handled explicitly.** Event types not in the codebook raise an error, or are skipped when the caller asks (`on_unknown="warn"` or `"skip"`), instead of being misparsed.
 - **Escaping and absent values.** Tabs, newlines, and backslashes in string columns are escaped, and a missing optional value is written as `-`, so every line has a fixed number of columns.
 - **Header written once, at byte 0.** `OklSink` refuses to write a second header or to prepend a header to a non-empty file, and refuses events before the header.
 - **Phase markers.** `write_phase_enter` / `write_phase_exit` label baseline, extinction, and test phases inside one log.

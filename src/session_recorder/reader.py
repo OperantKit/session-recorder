@@ -6,10 +6,10 @@ The reader is the canonical inverse of
 consume session data through these helpers rather than re-parsing OKL
 v1 by hand.
 
-The default policy for unknown event types is ``"warn"``: a warning is
-emitted once per type and the offending records are skipped. Set
-``on_unknown="error"`` to opt into strict behaviour or
-``on_unknown="skip"`` to silently drop them.
+A record whose type the file's codebook does not declare makes the file
+invalid, so by default it raises :class:`KeyError`. Set
+``on_unknown="warn"`` to skip such records with one warning per type, or
+``on_unknown="skip"`` to drop them silently.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def _phase_context(parsed: ParsedRecord) -> dict[str, str]:
 def iter_records(
     path: str | Path,
     *,
-    on_unknown: OnUnknown = "warn",
+    on_unknown: OnUnknown = "error",
 ) -> Iterator[ParsedRecord]:
     """Yield :class:`ParsedRecord` instances for every body line.
 
@@ -111,10 +111,10 @@ def iter_records(
     Lines whose type is not declared in the file's own codebook are
     handled per ``on_unknown``:
 
-    - ``"warn"`` (default): emit a :class:`UserWarning` once per type and
-      skip the record.
+    - ``"error"`` (default): raise :class:`KeyError`.
+    - ``"warn"``: emit a :class:`UserWarning` once per type and skip the
+      record.
     - ``"skip"``: silently skip.
-    - ``"error"``: raise :class:`KeyError`.
 
     A path that does not exist raises :class:`FileNotFoundError` when the
     first record is requested. A zero-byte or whitespace-only file yields
@@ -158,12 +158,14 @@ def iter_records(
 def read_log(
     path: str | Path,
     *,
-    on_unknown: OnUnknown = "warn",
+    on_unknown: OnUnknown = "error",
 ) -> SessionLog:
     """Read an entire OKL v1 session log into a :class:`SessionLog`.
 
     A path that does not exist raises :class:`FileNotFoundError`. A
     zero-byte or whitespace-only file reads as a log with no events.
+    Lines of an undeclared type are handled per ``on_unknown``, as in
+    :func:`iter_records`.
     """
     if on_unknown not in ("warn", "skip", "error"):
         raise ValueError(f"on_unknown must be 'warn'|'skip'|'error', got {on_unknown!r}")

@@ -73,7 +73,7 @@ def test_reader_accepts_crlf(tmp_log: Path) -> None:
 
 
 @pytest.mark.unit
-def test_reader_warns_on_unknown_type_default(tmp_log: Path) -> None:
+def test_reader_warns_on_unknown_type_when_asked(tmp_log: Path) -> None:
     # Hand-craft a file that contains an event type not in the codebook
     body = "\n".join(
         [
@@ -92,13 +92,13 @@ def test_reader_warns_on_unknown_type_default(tmp_log: Path) -> None:
     )
     tmp_log.write_text(body, encoding="utf-8")
     with pytest.warns(UserWarning, match="nope"):
-        log = read_log(tmp_log)
+        log = read_log(tmp_log, on_unknown="warn")
     assert len(log.events) == 2
     assert log.unknown_types == frozenset({"nope"})
 
 
 @pytest.mark.unit
-def test_reader_errors_on_unknown_type_when_strict(tmp_log: Path) -> None:
+def test_reader_errors_on_unknown_type_by_default(tmp_log: Path) -> None:
     body = "\n".join(
         [
             MAGIC,
@@ -114,7 +114,9 @@ def test_reader_errors_on_unknown_type_when_strict(tmp_log: Path) -> None:
     )
     tmp_log.write_text(body, encoding="utf-8")
     with pytest.raises(KeyError, match="nope"):
-        read_log(tmp_log, on_unknown="error")
+        read_log(tmp_log)
+    with pytest.raises(KeyError, match="nope"):
+        list(iter_records(tmp_log))
 
 
 @pytest.mark.unit

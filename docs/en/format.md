@@ -277,10 +277,11 @@ readers is the same.
 
 ### Adding a new event type
 
-Producers add a new entry to the `# events:` codebook. Readers that do
-not know the new type rely on the `on_unknown` policy of the reference
-reader (`"warn"` / `"skip"` / `"error"`); the default `"warn"` skips
-the unknown lines and reports them once.
+Producers add a new entry to the `# events:` codebook. The declaration
+is enough for a reader to parse the lines of a type it does not know.
+A line whose type is not declared makes the file invalid: the reference
+reader raises on it by default, and skips it only when asked
+(`on_unknown="warn"` or `"skip"`).
 
 ### Removing or renaming a type
 
@@ -306,8 +307,8 @@ Additionally, conforming readers MUST:
 - Accept both LF and CRLF line endings.
 - Skip blank body lines.
 - Reject files whose first line is not exactly `# OKL v1`.
-- Reject lines whose `type` is not declared in the codebook
-  (subject to the `on_unknown` policy).
+- Reject lines whose `type` is not declared in the codebook, unless the
+  caller asks to skip them.
 - Treat a torn final line (missing `\n`) as discardable.
 
 ## Filename convention
