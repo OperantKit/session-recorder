@@ -56,7 +56,8 @@ Header に含めるもの:
   自由形式の追加 metadata。key にはドットを許容 (namespace 用、例
   `subject.weight_g = 320`)。意味の決まった名前が 3 つある:
   `version.<package>`（使ったパッケージの版）、`seed`、`schedule_seed`。
-  `session_recorder.provenance` が組み立て、`read_provenance` が読む。
+  `session_recorder.provenance` が組み立て
+  （パッケージとその依存の版は `installed_versions` が返す）、`read_provenance` が読む。
   ファイルに無い事は `None` か欠落のままで、推測で埋めない
 - 必須の `# events:` ブロック。続けて `#   <type-name>          : <field>...` を
   並べ、このファイルが含みうる event 型と各型の positional payload 列を

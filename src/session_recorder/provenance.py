@@ -5,15 +5,18 @@ The names are those of OperantKitLog ``spec/header.md`` section 5.1.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import re
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
+from importlib import metadata as installed
 from typing import Any
 
-__all__ = ["Provenance", "provenance", "read_provenance"]
+__all__ = ["Provenance", "installed_versions", "provenance", "read_provenance"]
 
 _VERSION = "version."
 _SEED = "seed"
 _SCHEDULE_SEED = "schedule_seed"
+_REQUIREMENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,36 @@ class Provenance:
     versions: dict[str, str] = field(default_factory=dict)
     seed: int | None = None
     schedule_seed: int | None = None
+
+
+def installed_versions(*packages: str) -> dict[str, str | None]:
+    """Return the versions of ``packages`` and of all that they require.
+
+    The names are those of the distributions, in lower case with ``-``. The
+    optional extras of a package are not followed: name the packages that they
+    bring. One that is not installed has the version ``None``.
+    """
+    versions: dict[str, str | None] = {}
+    pending = list(packages)
+    while pending:
+        name = re.sub(r"[-_.]+", "-", pending.pop()).lower()
+        if name in versions:
+            continue
+        try:
+            distribution = installed.distribution(name)
+        except installed.PackageNotFoundError:
+            versions[name] = None
+            continue
+        versions[name] = distribution.version
+        pending.extend(_required(distribution))
+    return dict(sorted(versions.items()))
+
+
+def _required(distribution: installed.Distribution) -> Iterator[str]:
+    for requirement in distribution.requires or ():
+        match = _REQUIREMENT_NAME.match(requirement)
+        if match and "extra ==" not in requirement:
+            yield match.group()
 
 
 def provenance(

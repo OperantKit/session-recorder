@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from session_recorder import OklSink, Provenance, provenance, read_log, read_provenance
+import pytest
+
+from session_recorder import (
+    OklSink,
+    Provenance,
+    installed_versions,
+    provenance,
+    read_log,
+    read_provenance,
+)
 
 
 def _round_trip(path: Path, metadata: dict) -> dict:
@@ -38,3 +47,25 @@ def test_absent_facts_stay_absent(tmp_path: Path) -> None:
 
 def test_values_of_another_type_count_as_absent() -> None:
     assert read_provenance({"seed": "1", "schedule_seed": True, "version.x": 2}) == Provenance()
+
+
+def test_versions_of_a_package_and_of_what_it_requires(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name, version, requires in (
+        (
+            "Root_Pkg",
+            "1.0",
+            ["needed.pkg>=2; python_version>'3'", "missing", 'only-extra; extra == "x"'],
+        ),
+        ("needed-pkg", "2.1", ["root-pkg"]),
+        ("only-extra", "9", []),
+    ):
+        info = tmp_path / f"{name.replace('-', '_')}-{version}.dist-info"
+        info.mkdir()
+        lines = [f"Name: {name}", f"Version: {version}", *(f"Requires-Dist: {r}" for r in requires)]
+        (info / "METADATA").write_text("Metadata-Version: 2.1\n" + "\n".join(lines) + "\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    found = installed_versions("root.pkg")
+    assert found == {"missing": None, "needed-pkg": "2.1", "root-pkg": "1.0"}
+    assert provenance(found) == {"version.needed-pkg": "2.1", "version.root-pkg": "1.0"}

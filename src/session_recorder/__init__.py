@@ -75,7 +75,7 @@ from .format import (
     write_header,
 )
 from .protocol import EventSink
-from .provenance import Provenance, provenance, read_provenance
+from .provenance import Provenance, installed_versions, provenance, read_provenance
 from .reader import (
     OnUnknown,
     PhaseMarker,
@@ -138,6 +138,7 @@ __all__ = [
     "encode_phase_exit",
     "encode_stimulus_off",
     "encode_stimulus_on",
+    "installed_versions",
     "iter_records",
     "materialise",
     "parse_event_line",

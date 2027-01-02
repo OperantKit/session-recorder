@@ -62,7 +62,8 @@ The header carries:
   Free-form metadata. Keys may contain dots for namespacing
   (e.g. `subject.weight_g = 320`). Three names have a fixed meaning:
   `version.<package>` (the version of a package that took part),
-  `seed` and `schedule_seed`. `session_recorder.provenance` builds them,
+  `seed` and `schedule_seed`. `session_recorder.provenance` builds them
+  (`installed_versions` gives the versions of a package and of all that it requires),
   and `read_provenance` reads them; a fact that the file does not state
   is `None` or missing, never filled in.
 - Required `# events:` block, followed by `#   <type-name>          : <field>...` lines
