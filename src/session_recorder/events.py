@@ -141,6 +141,9 @@ class SessionMeta:
     - ``subject.{weight_g, deprivation_level, drug_condition, species}``.
     - ``apparatus.{device_id, chamber, firmware_version}``.
 
+    The names of the software versions and of the seeds are fixed by the
+    format: build them with :func:`session_recorder.provenance`.
+
     Wire-format adapters are responsible for translating these fields to
     their respective serialisation conventions.
     """

@@ -75,6 +75,7 @@ from .format import (
     write_header,
 )
 from .protocol import EventSink
+from .provenance import Provenance, provenance, read_provenance
 from .reader import (
     OnUnknown,
     PhaseMarker,
@@ -127,6 +128,7 @@ __all__ = [
     "ParsedRecord",
     "PhaseMarker",
     "PhaseSection",
+    "Provenance",
     "ScheduleSection",
     "SessionLog",
     "SessionMeta",
@@ -141,7 +143,9 @@ __all__ = [
     "parse_event_line",
     "parse_header",
     "phase_sections",
+    "provenance",
     "read_log",
+    "read_provenance",
     "schedule_sections",
     "write_header",
 ]
